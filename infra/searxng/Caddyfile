@@ -1,0 +1,38 @@
+# VeilSearch backend gateway.
+# - Automatic HTTPS via Let's Encrypt.
+# - Every SearXNG endpoint requires the X-VeilSearch-Key header; anything else gets 404,
+#   so the instance is invisible to the public and cannot be used as an open search API.
+# - /image_proxy stays public: SearXNG only serves URLs carrying an HMAC signed with
+#   SEARXNG_SECRET, which only the VeilSearch app can produce.
+# - No access log directive, so Caddy writes no request logs (queries are never logged).
+
+{
+	email {$LETSENCRYPT_EMAIL}
+}
+
+{$SEARXNG_HOSTNAME} {
+	encode zstd gzip
+
+	header {
+		-Server
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		X-Robots-Tag "noindex, nofollow"
+	}
+
+	@image_proxy path /image_proxy
+	handle @image_proxy {
+		reverse_proxy core:8080
+	}
+
+	@authorized header X-VeilSearch-Key "{$SEARXNG_SHARED_SECRET}"
+	handle @authorized {
+		reverse_proxy core:8080 {
+			header_up -X-VeilSearch-Key
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

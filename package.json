@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "mock:searxng": "node scripts/mock-searxng.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

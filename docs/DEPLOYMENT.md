@@ -1,0 +1,139 @@
+# Deploying VeilSearch
+
+VeilSearch has two parts:
+
+1. **Backend:** SearXNG behind Caddy on a small VPS (`infra/searxng/`).
+2. **App:** the Next.js site on Vercel, with Neon Postgres and Upstash Redis.
+
+Do the backend first, because the app needs its URL and secrets.
+
+## 1. Backend (SearXNG on a VPS)
+
+Any 1 GB Linux VPS works (Linode Nanode, Hetzner CX22, DigitalOcean Basic). Ubuntu 24.04 LTS is assumed.
+
+### 1.1 Server basics
+
+```bash
+# On your machine: create an SSH key if you don't have one
+ssh-keygen -t ed25519
+
+# Create the VPS with that key, then:
+ssh root@<server-ip>
+
+apt update && apt upgrade -y
+adduser veil && usermod -aG sudo veil
+rsync --archive --chown=veil:veil ~/.ssh /home/veil   # copy your key to the new user
+
+# Key-only SSH, no root login
+sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/; s/^#\?PermitRootLogin .*/PermitRootLogin no/' /etc/ssh/sshd_config
+systemctl restart ssh
+
+# Firewall: SSH + HTTPS only
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp && ufw --force enable
+
+# Automatic security updates
+apt install -y unattended-upgrades && dpkg-reconfigure -f noninteractive unattended-upgrades
+```
+
+### 1.2 DNS
+
+Create an `A` record (and `AAAA` if you have IPv6) such as `search-backend.yourdomain.com` pointing at the server's IP.
+
+### 1.3 Docker and SearXNG
+
+```bash
+ssh veil@<server-ip>
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker veil && newgrp docker
+
+git clone https://github.com/sanjanapatraa/veilsearch.git
+cd veilsearch/infra/searxng
+cp .env.example .env
+sed -i "s/^SEARXNG_SECRET=.*/SEARXNG_SECRET=$(openssl rand -hex 32)/" .env
+sed -i "s/^SEARXNG_SHARED_SECRET=.*/SEARXNG_SHARED_SECRET=$(openssl rand -hex 32)/" .env
+nano .env        # set SEARXNG_HOSTNAME and LETSENCRYPT_EMAIL
+chmod 600 .env
+
+docker compose up -d
+docker compose ps
+docker compose logs -f core   # Ctrl+C to stop following
+```
+
+### 1.4 Check it
+
+```bash
+source .env
+# Without the key: 404 (the instance is hidden)
+curl -s -o /dev/null -w "%{http_code}\n" "https://$SEARXNG_HOSTNAME/search?q=test&format=json"
+# With the key: JSON results
+curl -s -H "X-VeilSearch-Key: $SEARXNG_SHARED_SECRET" "https://$SEARXNG_HOSTNAME/search?q=test&format=json" | head -c 400
+# Engine health
+curl -s -H "X-VeilSearch-Key: $SEARXNG_SHARED_SECRET" "https://$SEARXNG_HOSTNAME/stats" -o /dev/null -w "%{http_code}\n"
+```
+
+Keep `SEARXNG_SECRET` and `SEARXNG_SHARED_SECRET`: the app needs both.
+
+### 1.5 Updating
+
+```bash
+cd ~/veilsearch && git pull
+cd infra/searxng && docker compose pull && docker compose up -d
+docker image prune -f
+```
+
+### 1.6 Engines
+
+SearXNG ships with Google, Bing, Brave and Qwant web search disabled because they often block datacenter IPs. DuckDuckGo, Startpage (Google-sourced results), Mojeek, Wikipedia and many others are on. To try a disabled engine, add it under `engines:` in `core-config/settings.yml` with `disabled: false`, run `docker compose restart core`, and watch `/stats`.
+
+## 2. App (Vercel + Neon + Upstash)
+
+### 2.1 Services
+
+1. **Neon:** create a project, copy the pooled connection string as `DATABASE_URL`.
+2. **Upstash:** create a Redis database (free tier), copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+3. **GitHub OAuth app** (github.com > Settings > Developer settings > OAuth Apps): homepage `https://<your-app-domain>`, callback `https://<your-app-domain>/api/auth/callback/github`.
+4. **Google OAuth client** (console.cloud.google.com > APIs & Services > Credentials > OAuth client ID, type Web): redirect URI `https://<your-app-domain>/api/auth/callback/google`.
+5. **Anthropic** (optional, for AI summaries): create an API key at platform.claude.com.
+
+### 2.2 Vercel
+
+1. Import `sanjanapatraa/veilsearch` at vercel.com/new. Framework: Next.js (auto-detected).
+2. Add the environment variables from `.env.example` (Production and Preview):
+   - `SEARXNG_URL=https://search-backend.yourdomain.com`
+   - `SEARXNG_SHARED_SECRET`, `SEARXNG_SECRET` from the server's `.env`
+   - `DATABASE_URL`, `AUTH_SECRET` (`npx auth secret`), `AUTH_GITHUB_ID/SECRET`, `AUTH_GOOGLE_ID/SECRET`
+   - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT` (`openssl rand -hex 32`)
+   - `ANTHROPIC_API_KEY` (optional), `CRON_SECRET` (`openssl rand -hex 32`)
+   - `NEXT_PUBLIC_APP_URL=https://<your-app-domain>`
+3. Deploy. Then run the database migrations once from your machine:
+
+```bash
+cp .env.example .env.local   # put the production DATABASE_URL in it
+npm ci
+npm run db:migrate
+```
+
+4. In Vercel > Settings > Logs, keep log drains off. The app never logs queries.
+
+### 2.3 Make VeilSearch your browser's search engine
+
+Open the site once. Then:
+
+- **Chrome / Edge / Brave:** Settings > Search engine > Manage search engines > VeilSearch (auto-detected) > Make default. If it is missing, add it with URL `https://<your-app-domain>/search?q=%s`.
+- **Firefox:** right-click the address bar > Add "VeilSearch", then Settings > Search > Default Search Engine.
+- **Safari:** cannot add custom engines; use a Safari extension or a bookmark.
+
+## 3. Local development
+
+```bash
+cd infra/searxng && docker compose -f docker-compose.local.yml up -d && cd ../..
+cp .env.example .env.local     # SEARXNG_URL=http://localhost:8080 is already set
+npm install
+npm run dev                    # http://localhost:3000
+```
+
+No internet for the engines (offline, CI, sandbox)? Run the mock backend instead of Docker:
+
+```bash
+npm run mock:searxng           # serves fixture results on http://localhost:8080
+```

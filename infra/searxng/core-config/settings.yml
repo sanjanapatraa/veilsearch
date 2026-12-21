@@ -1,0 +1,74 @@
+# VeilSearch SearXNG settings.
+# Starts from SearXNG's defaults and overrides only what VeilSearch needs.
+# Reference: https://docs.searxng.org/admin/settings/index.html
+
+use_default_settings: true
+
+general:
+  instance_name: "VeilSearch backend"
+  # Engine stats at /stats (reachable only through the shared-secret gate).
+  enable_metrics: true
+
+search:
+  # 0 = off, 1 = moderate, 2 = strict. VeilSearch sends the user's choice per request.
+  safe_search: 1
+  autocomplete: "duckduckgo"
+  autocomplete_min: 2
+  default_lang: "auto"
+  # JSON is what the VeilSearch app consumes; HTML kept for debugging through the gate.
+  formats:
+    - html
+    - json
+
+server:
+  # Overwritten by the SEARXNG_SECRET environment variable.
+  secret_key: "overwritten-by-SEARXNG_SECRET"
+  # The built-in limiter caps non-HTML formats at a few requests per hour per IP,
+  # which would block the VeilSearch app. The instance is private behind Caddy and
+  # VeilSearch applies its own per-client rate limits, so it stays off.
+  limiter: false
+  public_instance: false
+  # Lets VeilSearch route result thumbnails through this server (HMAC-signed URLs).
+  image_proxy: true
+  # GET keeps back/refresh working (the fix from the NetworkChuck video).
+  method: "GET"
+  default_http_headers:
+    X-Content-Type-Options: nosniff
+    X-Download-Options: noopen
+    X-Robots-Tag: noindex, nofollow
+    Referrer-Policy: no-referrer
+
+ui:
+  query_in_title: false
+
+outgoing:
+  request_timeout: 3.0
+  max_request_timeout: 6.0
+
+plugins:
+  # Strips tracking parameters (utm_*, fbclid, ...) from result URLs.
+  searx.plugins.tracker_url_remover.SXNGPlugin:
+    active: true
+  searx.plugins.calculator.SXNGPlugin:
+    active: true
+  searx.plugins.unit_converter.SXNGPlugin:
+    active: true
+  # Disabled: would reveal the backend server's IP to a user asking "what is my ip".
+  searx.plugins.self_info.SXNGPlugin:
+    active: false
+
+# Engine weights multiply each engine's contribution to a result's score.
+# VeilSearch applies per-user weights on top of these.
+engines:
+  - name: duckduckgo
+    weight: 1.2
+  - name: startpage
+    weight: 1.3
+  - name: mojeek
+    weight: 0.8
+  - name: wikipedia
+    weight: 1.5
+# Google, Bing, Brave and Qwant web are disabled in SearXNG's defaults because they
+# often block datacenter IPs. To try one, add e.g.:
+#   - name: brave
+#     disabled: false
