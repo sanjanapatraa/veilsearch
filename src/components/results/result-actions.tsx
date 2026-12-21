@@ -80,7 +80,7 @@ export function ResultActions({ host, signedIn }: { host: string; signedIn: bool
             exit={{ opacity: 0, scale: 0.95, transition: { duration: dur.xs } }}
             transition={spring.ui}
             style={{ transformOrigin: "top right" }}
-            className="glass absolute top-9 right-0 z-30 w-60 rounded-2xl p-1.5 shadow-2xl"
+            className="menu-surface absolute top-9 right-0 z-30 w-60 rounded-2xl p-1.5 shadow-2xl"
           >
             <p className="truncate px-3 pt-1.5 pb-2 text-[11px] text-fg-subtle">
               {host} · {signedIn ? "saved to your account" : "saved in this browser"}

@@ -28,7 +28,7 @@ export function ResultCard({
   const linkProps = newTab ? { target: "_blank", rel: "noopener noreferrer" } : { rel: "noreferrer" };
 
   return (
-    <motion.li variants={fadeUp} layout="position" className="list-none">
+    <motion.li variants={fadeUp} layout="position" className="relative list-none focus-within:z-20 hover:z-10">
       <SpotlightCard as="article" className="group rounded-2xl border border-transparent p-4 transition-colors duration-300 hover:border-border hover:bg-card sm:p-5">
         <div className="flex gap-4">
           <div className="min-w-0 flex-1">

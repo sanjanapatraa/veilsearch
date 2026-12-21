@@ -178,6 +178,15 @@ html.lenis body {
   -webkit-backdrop-filter: saturate(140%) blur(14px);
 }
 
+/* Opaque surface for menus and popovers (text behind must never bleed through). */
+@utility menu-surface {
+  background: color-mix(in oklab, var(--bg-elevated) 96%, transparent);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.55);
+}
+
 @utility bg-grid {
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),

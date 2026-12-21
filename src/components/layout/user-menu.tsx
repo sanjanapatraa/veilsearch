@@ -54,7 +54,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
             exit={{ opacity: 0, scale: 0.95, transition: { duration: dur.xs } }}
             transition={spring.ui}
             style={{ transformOrigin: "top right" }}
-            className="glass absolute top-11 right-0 z-50 w-60 rounded-2xl p-1.5 shadow-2xl"
+            className="menu-surface absolute top-11 right-0 z-50 w-60 rounded-2xl p-1.5 shadow-2xl"
           >
             <div className="px-3 pt-2 pb-2.5">
               <p className="truncate text-sm font-medium">{user.name ?? "Signed in"}</p>

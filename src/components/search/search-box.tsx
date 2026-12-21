@@ -296,7 +296,7 @@ export function SearchBox({ initialQuery = "", category = "general", size = "com
               exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: dur.xs } }}
               transition={spring.ui}
               style={{ transformOrigin: "top center" }}
-              className="glass absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-1.5 shadow-2xl"
+              className="menu-surface absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-1.5 shadow-2xl"
               data-lenis-prevent
             >
               {suggestions.map((s, i) => (
