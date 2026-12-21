@@ -199,6 +199,9 @@ export function SearchBox({ initialQuery = "", category = "general", size = "com
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
+                // Typing implies focus: an autofocused input can be focused before hydration,
+                // in which case React never sees the focus event.
+                setFocused(true);
                 setOpen(true);
               }}
               onFocus={() => setFocused(true)}

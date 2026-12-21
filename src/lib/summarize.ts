@@ -51,14 +51,19 @@ function getClient(): Anthropic {
   return client;
 }
 
-function buildPrompt(input: SummarizeInput): string {
+/** Escapes the characters that could close or open a tag inside the prompt's XML wrapper. */
+function escapeXml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function buildPrompt(input: SummarizeInput): string {
   const items = input.results
     .map((r, i) => {
       const url = normalizeUrl(r.url)?.url ?? "";
-      return `<result index="${i + 1}">\n<title>${cleanText(r.title, 200)}</title>\n<url>${url}</url>\n<snippet>${cleanText(r.snippet, 400)}</snippet>\n</result>`;
+      return `<result index="${i + 1}">\n<title>${escapeXml(cleanText(r.title, 200))}</title>\n<url>${escapeXml(url)}</url>\n<snippet>${escapeXml(cleanText(r.snippet, 400))}</snippet>\n</result>`;
     })
     .join("\n");
-  return `<search_results>\n${items}\n</search_results>\n\n<query>${input.query}</query>\n\nWrite the overview now.`;
+  return `<search_results>\n${items}\n</search_results>\n\n<query>${escapeXml(input.query)}</query>\n\nWrite the overview now.`;
 }
 
 /** Models that support server-side refusal fallbacks (Haiku does not). */
