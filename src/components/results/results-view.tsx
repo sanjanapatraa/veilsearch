@@ -8,6 +8,7 @@ import { Infobox } from "@/components/results/infobox";
 import { ResultCard } from "@/components/results/result-card";
 import { ResultActions } from "@/components/results/result-actions";
 import { AiSummary } from "@/components/results/ai-summary";
+import { SaveSearchButton } from "@/components/results/save-search-button";
 import { dur, ease, fadeUp, staggerContainer, stagger } from "@/lib/motion";
 import type { SearchResponse } from "@/types/search";
 
@@ -24,10 +25,11 @@ export interface ResultsViewProps {
   aiAvailable: boolean;
   aiAuto: boolean;
   signedIn: boolean;
+  saved: boolean;
 }
 
 /** Client view of one results page. Keyed by query/category/page so changes cross-fade. */
-export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn }: ResultsViewProps) {
+export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn, saved }: ResultsViewProps) {
   const viewKey = `${data.query}|${data.category}|${data.page}`;
   const isImages = data.category === "images";
 
@@ -42,7 +44,7 @@ export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn }: Res
         className={isImages ? "" : "grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]"}
       >
         <div className="min-w-0">
-          <StatusLine data={data} />
+          <StatusLine data={data} action={signedIn ? <SaveSearchButton query={data.query} category={data.category} initialSaved={saved} /> : undefined} />
 
           {data.corrections.length > 0 && (
             <p className="mb-4 text-sm text-fg-muted">
@@ -121,7 +123,7 @@ export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn }: Res
   );
 }
 
-function StatusLine({ data }: { data: SearchResponse }) {
+function StatusLine({ data, action }: { data: SearchResponse; action?: React.ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-fg-subtle">
       <span>
@@ -140,6 +142,7 @@ function StatusLine({ data }: { data: SearchResponse }) {
           <AlertTriangle className="h-3.5 w-3.5" /> {data.unresponsiveEngines.length} engine{data.unresponsiveEngines.length > 1 ? "s" : ""} slow
         </span>
       )}
+      {action && <span className="ml-auto">{action}</span>}
     </div>
   );
 }

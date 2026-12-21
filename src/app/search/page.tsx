@@ -14,6 +14,7 @@ import { recordHistory } from "@/lib/history";
 import { getPreferences } from "@/lib/prefs-store";
 import { rateLimit } from "@/lib/rate-limit";
 import { runSearch } from "@/lib/search";
+import { isSaved } from "@/lib/saved";
 import { SearxngError } from "@/lib/searxng";
 import { getSessionUser } from "@/lib/session";
 import { firstValues, searchParamsSchema } from "@/lib/validation";
@@ -62,7 +63,7 @@ async function Results({ searchParams }: { searchParams: Params }) {
   }
 
   if (data.redirect) redirect(data.redirect);
-  await recordHistory(p.q, p.category, prefs);
+  const [, saved] = await Promise.all([recordHistory(p.q, p.category, prefs), user ? isSaved(user.id, p.q, p.category) : false]);
 
   const f = features();
   return (
@@ -72,6 +73,7 @@ async function Results({ searchParams }: { searchParams: Params }) {
       aiAvailable={f.aiSummaries && prefs.aiSummaryEnabled}
       aiAuto={prefs.aiSummaryAuto}
       signedIn={user !== null}
+      saved={saved}
     />
   );
 }
