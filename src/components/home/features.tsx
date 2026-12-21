@@ -9,7 +9,7 @@ import { fadeUp, revealViewport, staggerContainer, stagger } from "@/lib/motion"
 
 const FEATURES = [
   { icon: EyeOff, title: "Invisible to engines", body: "Searches go out from our server, never your browser. Google, Bing and friends never see your IP, cookies or history." },
-  { icon: Layers, title: "Many engines, one answer", body: "Results from DuckDuckGo, Startpage, Mojeek, Wikipedia and more are merged and de-duplicated into one clean list." },
+  { icon: Layers, title: "Many engines, one answer", body: "Results from Google, Bing, Brave, DuckDuckGo, Wikipedia and more are merged and de-duplicated into one clean list." },
   { icon: Ban, title: "Spam filtered out", body: "Content farms and copy-paste scrapers are removed automatically. Block, lower, raise or pin any site yourself." },
   { icon: Sparkles, title: "AI overview, on request", body: "Get a short summary with numbered sources. Off by default, and only public snippets are ever sent." },
   { icon: Gauge, title: "Fast by design", body: "Streaming results, instant suggestions and a lightweight interface that respects your time and battery." },

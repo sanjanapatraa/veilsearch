@@ -3,7 +3,7 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 
-const ENGINES = ["DuckDuckGo", "Startpage", "Mojeek", "Wikipedia", "Wikidata", "arXiv", "GitHub", "Stack Overflow", "YouTube", "MDN", "PyPI", "Google Scholar", "Openverse", "Bing News"];
+const ENGINES = ["Google", "Bing", "Brave", "DuckDuckGo", "Qwant", "Wikipedia", "Wikidata", "arXiv", "GitHub", "Stack Overflow", "YouTube", "Google Scholar", "Reuters", "Bing News"];
 
 /** Horizontal row tied to vertical scroll: engine names slide sideways as the page moves. */
 export function EngineMarquee() {

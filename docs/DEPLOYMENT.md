@@ -83,7 +83,7 @@ docker image prune -f
 
 ### 1.6 Engines
 
-SearXNG ships with Google, Bing, Brave and Qwant web search disabled because they often block datacenter IPs. DuckDuckGo, Startpage (Google-sourced results), Mojeek, Wikipedia and many others are on. To try a disabled engine, add it under `engines:` in `core-config/settings.yml` with `disabled: false`, run `docker compose restart core`, and watch `/stats`.
+VeilSearch enables Google, Bing, Brave, Qwant and Yahoo on top of SearXNG's defaults (DuckDuckGo, Wikipedia, Wikidata and many vertical engines). Upstream ships those five disabled because they sometimes rate-limit datacenter IPs; when one fails, SearXNG suspends it for a while and the others keep answering. Check `/stats` (with the shared-secret header) after a day of use, and set `disabled: true` in `core-config/settings.yml` for any engine that keeps failing, then run `docker compose restart core`.
 
 ## 2. App (Vercel + Neon + Upstash)
 

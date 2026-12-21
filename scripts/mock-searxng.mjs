@@ -193,6 +193,27 @@ const server = http.createServer((req, res) => {
     return setTimeout(() => send(200, data), 120);
   }
 
+  if (url.pathname === "/config") {
+    const engine = (name, categories, shortcut) => ({ name, categories, shortcut, enabled: true });
+    return send(200, {
+      engines: [
+        engine("google", ["general", "web"], "go"),
+        engine("bing", ["general", "web"], "bi"),
+        engine("brave", ["general", "web"], "br"),
+        engine("duckduckgo", ["general", "web"], "ddg"),
+        engine("qwant", ["general", "web"], "qw"),
+        engine("wikipedia", ["general"], "wp"),
+        engine("github", ["it"], "gh"),
+        engine("bing images", ["images"], "bii"),
+        engine("duckduckgo images", ["images"], "ddi"),
+        engine("duckduckgo news", ["news"], "ddn"),
+        engine("bing news", ["news"], "bin"),
+        engine("youtube", ["videos"], "yt"),
+        { name: "disabled engine", categories: ["general"], enabled: false },
+      ],
+    });
+  }
+
   if (url.pathname === "/autocompleter") {
     const q = (url.searchParams.get("q") ?? "").trim();
     const list = q ? [`${q}`, `${q} tutorial`, `${q} meaning`, `${q} examples`, `${q} vs`, `best ${q}`].slice(1) : [];

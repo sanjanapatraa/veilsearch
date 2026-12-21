@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { z } from "zod";
 import { env } from "@/lib/env";
 import type { Category, SafeSearch, TimeRange } from "@/types/search";
@@ -45,6 +46,9 @@ export type SearxngSearchResult =
 
 function headers(): HeadersInit {
   const secret = env().SEARXNG_SHARED_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new SearxngError("unavailable", "SEARXNG_SHARED_SECRET is required in production");
+  }
   return {
     Accept: "application/json",
     // Never forward anything about the user (IP, cookies, user agent) to the backend.
@@ -148,5 +152,39 @@ export async function searxngHealthy(): Promise<boolean> {
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+export interface EngineInfo {
+  name: string;
+  categories: Category[];
+  shortcut?: string;
+}
+
+const CATEGORY_SET = new Set<string>(["general", "images", "news", "videos"]);
+let engineCache: { at: number; engines: EngineInfo[] } | null = null;
+
+/** Enabled engines for the categories VeilSearch shows (cached for an hour). */
+export async function searxngEngines(): Promise<EngineInfo[]> {
+  await io();
+  if (engineCache && Date.now() - engineCache.at < 3_600_000) return engineCache.engines;
+  try {
+    const res = await request(endpoint("config", {}), 4000);
+    if (!res.ok) return engineCache?.engines ?? [];
+    const json = (await res.json()) as { engines?: unknown };
+    const list = Array.isArray(json.engines) ? json.engines : [];
+    const engines: EngineInfo[] = [];
+    for (const raw of list) {
+      const e = raw as { name?: unknown; enabled?: unknown; categories?: unknown; shortcut?: unknown };
+      if (typeof e.name !== "string" || e.enabled !== true || !Array.isArray(e.categories)) continue;
+      const cats = e.categories.filter((c): c is Category => typeof c === "string" && CATEGORY_SET.has(c));
+      if (cats.length === 0) continue;
+      engines.push({ name: e.name.slice(0, 40), categories: cats, shortcut: typeof e.shortcut === "string" ? e.shortcut.slice(0, 12) : undefined });
+    }
+    engines.sort((a, b) => a.name.localeCompare(b.name));
+    engineCache = { at: Date.now(), engines };
+    return engines;
+  } catch {
+    return engineCache?.engines ?? [];
   }
 }

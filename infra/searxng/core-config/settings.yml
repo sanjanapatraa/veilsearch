@@ -59,16 +59,30 @@ plugins:
 
 # Engine weights multiply each engine's contribution to a result's score.
 # VeilSearch applies per-user weights on top of these.
+#
+# SearXNG ships Google, Bing, Brave, Qwant and Yahoo web search *disabled* by default
+# because they sometimes rate-limit datacenter IPs. VeilSearch turns them on: when an
+# engine starts failing, SearXNG suspends it automatically (search.suspended_times) and
+# the others keep answering. Watch /stats and set `disabled: true` on any that misbehave.
+# Startpage and Mojeek are marked `inactive` upstream (they now require a proof-of-work
+# captcha), so they cannot be enabled here.
 engines:
+  - name: google
+    disabled: false
+    weight: 1.4
+  - name: bing
+    disabled: false
+    weight: 1.1
+  - name: brave
+    disabled: false
+    weight: 1.2
+  - name: qwant
+    disabled: false
+    weight: 0.9
+  - name: yahoo
+    disabled: false
+    weight: 0.8
   - name: duckduckgo
     weight: 1.2
-  - name: startpage
-    weight: 1.3
-  - name: mojeek
-    weight: 0.8
   - name: wikipedia
     weight: 1.5
-# Google, Bing, Brave and Qwant web are disabled in SearXNG's defaults because they
-# often block datacenter IPs. To try one, add e.g.:
-#   - name: brave
-#     disabled: false

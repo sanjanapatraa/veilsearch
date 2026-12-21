@@ -1,4 +1,5 @@
 import "server-only";
+import { features } from "@/lib/env";
 
 export interface SessionUser {
   id: string;
@@ -7,7 +8,12 @@ export interface SessionUser {
   image: string | null;
 }
 
-/** The signed-in user, or null. Accounts are wired up in the auth module. */
+/** The signed-in user, or null (also null when accounts aren't configured). */
 export async function getSessionUser(): Promise<SessionUser | null> {
-  return null;
+  if (!features().accounts) return null;
+  const { auth } = await import("@/lib/auth");
+  const session = await auth();
+  const u = session?.user;
+  if (!u?.id) return null;
+  return { id: u.id, name: u.name ?? null, email: u.email ?? null, image: u.image ?? null };
 }

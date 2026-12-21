@@ -63,16 +63,13 @@ export function env(): ServerEnv {
       .join("\n");
     throw new Error(`Invalid server environment variables:\n${issues}`);
   }
-  if (parsed.data.NODE_ENV === "production" && !parsed.data.SEARXNG_SHARED_SECRET) {
-    throw new Error("SEARXNG_SHARED_SECRET is required in production.");
-  }
   cached = parsed.data;
   return cached;
 }
 
-/** Feature flags derived from which optional services are configured. */
+/** Feature flags derived from which optional services are configured (no validation of other vars). */
 export function features() {
-  const e = env();
+  const e = process.env;
   return {
     accounts: Boolean(e.DATABASE_URL && e.AUTH_SECRET && (e.AUTH_GITHUB_ID || e.AUTH_GOOGLE_ID)),
     github: Boolean(e.AUTH_GITHUB_ID && e.AUTH_GITHUB_SECRET),
