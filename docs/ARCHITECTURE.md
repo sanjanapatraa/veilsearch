@@ -1,6 +1,6 @@
 # VeilSearch Architecture Plan
 
-Status: **Approved** (blanket approval given on 2026-12-21). Built slice by slice per section 10.
+Status: **Approved** (blanket approval given on 2026-12-21) and **built**: slices 0 to 8 are done in code. The production deploy needs the owner's own VPS, Vercel, Neon and OAuth accounts (see DEPLOYMENT.md). Where the code differs from the original plan, this document has been updated to match the code.
 
 ## 1. What we are building
 
@@ -92,7 +92,7 @@ Its own stated limitations: the stock SearXNG UI is dated, it does not show how 
 - Next.js App Router, TypeScript strict, Tailwind CSS, Lucide icons.
 - Server components for the results page (fast first paint, works without JS); client components for autocomplete, settings, summaries.
 - Validation with Zod at every API boundary.
-- Drizzle ORM with the Neon serverless driver (no binary engine, small cold starts on Vercel).
+- Drizzle ORM with node-postgres (`pg`). Works with Neon's pooled connection string and with any local or self-hosted Postgres, with no binary engine.
 - Auth.js v5 with GitHub and Google OAuth, database sessions via `@auth/drizzle-adapter`. Accounts are optional: every search feature works signed out.
 - Upstash Redis + `@upstash/ratelimit` for rate limits.
 
@@ -173,7 +173,6 @@ veilsearch/
 │   ├── favicon.svg
 │   └── robots.txt
 ├── src/
-│   ├── middleware.ts            # CSP nonce, auth-protected routes
 │   ├── app/
 │   │   ├── layout.tsx
 │   │   ├── page.tsx                     # home: logo + search box
@@ -345,7 +344,7 @@ Signed-out preferences live in a `vs_prefs` cookie (`HttpOnly`, `Secure`, `SameS
 | GET | `/api/suggest?q` | optional | Autocomplete (proxied SearXNG) |
 | POST | `/api/summarize` | optional, rate-limited | Stream AI summary |
 | GET/PUT | `/api/settings` | optional (cookie or DB) | Read/update preferences |
-| GET/POST | `/api/rules`, PATCH/DELETE `/api/rules/:id` | optional | Domain rules |
+| GET/POST/DELETE | `/api/rules` (DELETE takes `?domain=`) | optional | Domain rules (POST upserts) |
 | GET/PUT | `/api/engines` | optional | Available engines + weights |
 | GET/POST, DELETE `/:id` | `/api/saved` | required | Saved searches |
 | GET/DELETE | `/api/history` | required | List / wipe history |
@@ -353,12 +352,12 @@ Signed-out preferences live in a `vs_prefs` cookie (`HttpOnly`, `Secure`, `SameS
 | GET | `/api/health` | none | App + SearXNG reachability |
 | GET | `/opensearch.xml` | none | Browser search-engine integration |
 
-All mutating routes check the session server-side, scope every query by `user_id`, validate bodies with Zod, and rely on Auth.js CSRF protection plus `SameSite` cookies.
+All mutating routes check the session server-side, scope every query by `user_id`, validate bodies with Zod (strict objects, unknown keys rejected), require a same-origin `Origin` header and a JSON content type, and are rate-limited. Session and preference cookies are `HttpOnly` and `SameSite=Lax`.
 
 ## 7. Security review (design level)
 
 - **SQL injection:** Drizzle parameterised queries only; no raw string SQL.
-- **XSS:** React escaping; result titles/snippets rendered as text (SearXNG may return HTML in `content`, which is stripped to text server-side); URLs allowed only with `http:`/`https:`; strict CSP with nonces; AI output rendered as text.
+- **XSS:** React escaping; result titles/snippets rendered as text (SearXNG may return HTML in `content`, which is stripped to text server-side); URLs allowed only with `http:`/`https:`; a static CSP (`script-src 'self' 'unsafe-inline'`, needed for Next.js streaming and the theme script, with `frame-ancestors 'none'`, `object-src 'none'` and `base-uri 'self'`); AI output rendered as text with only `[n]` citations turned into links to the result URLs.
 - **SSRF:** The app only talks to the fixed `SEARXNG_URL` and the Anthropic API; no user-supplied URL is fetched server-side. Image proxying is SearXNG's HMAC-signed proxy.
 - **Exposed keys:** All secrets are server-only env vars validated in `lib/env.ts`; nothing secret uses the `NEXT_PUBLIC_` prefix; `.env` is git-ignored.
 - **Abuse:** Rate limits on search, suggest and summarize; SearXNG unreachable without the shared secret; request size limits; `q` max 500 chars.
