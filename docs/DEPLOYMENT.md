@@ -11,6 +11,18 @@ Do the backend first, because the app needs its URL and secrets.
 
 Any 1 GB Linux VPS works (Linode Nanode, Hetzner CX22, DigitalOcean Basic). Ubuntu 24.04 LTS is assumed.
 
+### Quick start: one command
+
+On a fresh Ubuntu/Debian VPS whose DNS name already points at it:
+
+```bash
+git clone https://github.com/sanjanapatraa/veilsearch.git
+cd veilsearch/infra/searxng
+sudo ./setup.sh --domain search-backend.yourdomain.com --email you@yourdomain.com
+```
+
+It installs updates, the firewall and Docker, generates the secrets into `.env` (mode 600), starts Caddy + SearXNG, checks that the instance is hidden without the key and answers with it, and prints the three values to paste into Vercel. Re-running it is safe: existing secrets are kept. Sections 1.1 to 1.4 below are the same steps done by hand.
+
 ### 1.1 Server basics
 
 ```bash

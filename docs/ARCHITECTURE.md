@@ -19,6 +19,22 @@ The video ("ditch Google!! (build your own PRIVATE search engine)") sets up Sear
 
 Its own stated limitations: the stock SearXNG UI is dated, it does not show how to set it as the browser's default search engine, a public instance can be abused or read by its operator, there is no personalisation beyond a cookie, and hosting at home exposes your home IP.
 
+### 1.1a Every video step, reproduced
+
+| Video step | Where VeilSearch does it |
+|---|---|
+| Rent a ~$5 Linode, SSH in | `docs/DEPLOYMENT.md` §1.1 (any 1 GB VPS), plus firewall, key-only SSH and auto security updates |
+| Install Docker + docker-compose | `infra/searxng/setup.sh` installs Docker and the Compose plugin |
+| Clone searxng-docker, edit `.env` (domain, Let's Encrypt email) | `infra/searxng/` compose + `.env.example`; `setup.sh --domain --email` writes `.env` |
+| Generate the secret key | `setup.sh` generates `SEARXNG_SECRET` and a second shared secret with `openssl rand -hex 32` |
+| `docker-compose up -d` (Caddy + SearXNG + Redis) | `setup.sh` runs `docker compose up -d` (Caddy + SearXNG). Redis/Valkey is only used by SearXNG's public-instance limiter, which isn't needed because the instance is private and the app rate-limits |
+| HTTPS via Caddy + Let's Encrypt | `infra/searxng/Caddyfile` (automatic HTTPS, HTTP/3) |
+| `settings.yml`: GET instead of POST | `core-config/settings.yml` `server.method: "GET"`; the app also uses `GET /search?q=` |
+| `settings.yml`: instance name, metrics, safe search, DuckDuckGo autocomplete | `instance_name`, `enable_metrics`, `safe_search` (per-user in the app: off, moderate, strict), `autocomplete: duckduckgo` |
+| Enable or disable engines | `settings.yml` engines block with weights; per-user engine toggles and weights in Settings |
+| `/stats` for engine health | `/stats` behind the shared-secret gate, plus the app's `/api/health` |
+| Use it in the browser | The VeilSearch web app, OpenSearch "Add search engine", and the default-engine guide at `/privacy#default-search` |
+
 ### 1.2 How VeilSearch improves on it
 
 | Area | Video (stock SearXNG) | VeilSearch |
