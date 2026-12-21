@@ -21,6 +21,10 @@ const serverEnvSchema = z.object({
   // SearXNG backend (required for search)
   SEARXNG_URL: z.url({ protocol: /^https?$/ }),
   SEARXNG_SHARED_SECRET: optionalString,
+  /** Same value as SEARXNG_SECRET on the backend; signs image-proxy URLs. */
+  SEARXNG_SECRET: optionalString,
+  /** Public base URL for the image proxy if it differs from SEARXNG_URL. */
+  SEARXNG_PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https?$/ }).optional()),
   SEARXNG_TIMEOUT_MS: z.coerce.number().int().min(1000).max(20000).default(6000),
 
   // Postgres (optional: only accounts need it)
