@@ -51,6 +51,8 @@ cd veilsearch/infra/selfhost
 
 It generates the secrets, builds the app, starts a private SearXNG next to it and prints the address. `./start.sh stop`, `update`, `logs` and `destroy` cover the rest. Details are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#0-all-on-one-machine-home-server-raspberry-pi-laptop-or-vps).
 
+Free hosting without a server: `HF_TOKEN=hf_xxx scripts/deploy-hf-space.sh` puts the whole thing on a Hugging Face Space ([details](docs/DEPLOYMENT.md#0b-free-hosting-a-hugging-face-space)).
+
 How each step of the video maps to VeilSearch: [docs/ARCHITECTURE.md §1.1a](docs/ARCHITECTURE.md#11a-every-video-step-reproduced).
 
 ## JSON API

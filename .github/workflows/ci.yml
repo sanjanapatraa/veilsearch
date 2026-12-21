@@ -58,6 +58,8 @@ jobs:
       - uses: actions/checkout@v4
       # The all-in-one image (infra/selfhost) must keep building.
       - run: docker build --target runner -t veilsearch-app:ci .
+      # The one-container image for Hugging Face Spaces must keep building too.
+      - run: docker build -f infra/hf-space/Dockerfile -t veilsearch-space:ci .
       - name: Validate the all-in-one compose file
         working-directory: infra/selfhost
         run: touch .env && SEARXNG_SECRET=ci docker compose config -q

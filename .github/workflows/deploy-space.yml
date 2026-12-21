@@ -1,0 +1,31 @@
+name: Deploy to Hugging Face Space
+
+# Redeploys the free Space on every push to main. Does nothing until the repository
+# has an HF_TOKEN secret (Settings > Secrets and variables > Actions).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-space
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      SPACE_NAME: ${{ vars.HF_SPACE_NAME || 'veilsearch' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HF_TOKEN != ''
+      - name: Deploy
+        if: env.HF_TOKEN != ''
+        run: scripts/deploy-hf-space.sh "$SPACE_NAME"
+      - name: Skipped
+        if: env.HF_TOKEN == ''
+        run: echo "No HF_TOKEN secret; skipping deploy."

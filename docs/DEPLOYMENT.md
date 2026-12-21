@@ -40,6 +40,21 @@ Note on updates: `docker compose down` then `up` does **not** download newer ima
 
 Privacy note for home installs: engines see your home IP, as the video points out. Use a VPS, or route SearXNG through Tor or a proxy (section 1.7).
 
+## 0b. Free hosting: a Hugging Face Space
+
+The whole thing (app + private SearXNG) also runs in one container on a free Hugging Face Docker Space. It's public and Hugging Face hosts it, so it's a demo or convenience option rather than the most private one; free Spaces sleep after 48 hours without visitors.
+
+1. Create a free account at huggingface.co and a token with **write** access (Settings > Access Tokens).
+2. Deploy:
+
+```bash
+HF_TOKEN=hf_xxx scripts/deploy-hf-space.sh            # or: scripts/deploy-hf-space.sh my-search --private
+```
+
+It creates the Space, uploads the app with `infra/hf-space/Dockerfile`, waits for the build and prints the live URL (`https://<user>-veilsearch.hf.space`). Optional features go in the Space's Settings > Secrets: `ANTHROPIC_API_KEY`, `DEFAULT_SAFE_SEARCH`.
+
+Automatic redeploys: add the token as an `HF_TOKEN` secret in the GitHub repository (Settings > Secrets and variables > Actions). Every push to `main` then redeploys (`.github/workflows/deploy-space.yml`).
+
 ## 1. Backend (SearXNG on a VPS)
 
 Any 1 GB Linux VPS works (Linode Nanode, Hetzner CX22, DigitalOcean Basic). Ubuntu 24.04 LTS is assumed.
