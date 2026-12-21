@@ -84,3 +84,62 @@ describe("engineWeight", () => {
     expect(engineWeight([], {})).toBe(1);
   });
 });
+
+describe("ranking quality signals", () => {
+  it("merges mobile and AMP variants and keeps the desktop URL", () => {
+    const { results } = rankResults(
+      [
+        { url: "https://en.m.wikipedia.org/wiki/Coffee", title: "Coffee", engines: ["duckduckgo"], score: 2 },
+        { url: "https://en.wikipedia.org/wiki/Coffee", title: "Coffee", engines: ["wikipedia"], score: 3 },
+        { url: "https://news.example.com/story/amp", title: "Story", engines: ["bing"], score: 1 },
+        { url: "https://news.example.com/story", title: "Story", engines: ["google"], score: 1 },
+      ],
+      base,
+    );
+    expect(results).toHaveLength(2);
+    expect(results[0].url).toBe("https://en.wikipedia.org/wiki/Coffee");
+    expect(results[0].engines.sort()).toEqual(["duckduckgo", "wikipedia"]);
+  });
+
+  it("merges the same long title on the same site under different URLs", () => {
+    const { results } = rankResults(
+      [
+        { url: "https://example.com/guide?id=1", title: "The complete guide to brewing coffee", engines: ["google"], score: 2 },
+        { url: "https://example.com/guide-to-brewing", title: "The Complete Guide to Brewing Coffee!", engines: ["bing"], score: 2 },
+      ],
+      base,
+    );
+    expect(results).toHaveLength(1);
+    expect(results[0].score).toBe(4);
+  });
+
+  it("prefers results that contain the query terms", () => {
+    const { results } = rankResults(
+      [
+        { url: "https://a.example/x", title: "Unrelated page", content: "nothing here", engines: ["google"], score: 3 },
+        { url: "https://b.example/rust-ownership", title: "Rust ownership explained", content: "borrowing", engines: ["bing"], score: 2.6 },
+      ],
+      { ...base, query: "rust ownership" },
+    );
+    expect(results[0].host).toBe("b.example");
+  });
+
+  it("spreads out repeated results from one site", () => {
+    const many = [5, 4.9, 4.8, 4.7].map((score, i) => ({ url: `https://big.example/${i}`, title: `Big ${i}`, engines: ["google"], score }));
+    const { results } = rankResults([...many, { url: "https://small.example/", title: "Small", engines: ["bing"], score: 3.5 }], base);
+    const smallIndex = results.findIndex((r) => r.host === "small.example");
+    expect(smallIndex).toBeLessThan(3);
+  });
+
+  it("boosts fresh news over old news", () => {
+    const now = Date.parse("2026-12-21T12:00:00Z");
+    const { results } = rankResults(
+      [
+        { url: "https://old.example/a", title: "Old", engines: ["bing news"], score: 3, publishedDate: "2026-11-01T00:00:00Z" },
+        { url: "https://new.example/b", title: "New", engines: ["bing news"], score: 2.5, publishedDate: "2026-12-21T09:00:00Z" },
+      ],
+      { ...base, category: "news", now },
+    );
+    expect(results[0].host).toBe("new.example");
+  });
+});

@@ -40,6 +40,18 @@ export interface NormalizedUrl {
   key: string;
 }
 
+/** "www.", "m.", "mobile." and "amp." labels dropped: en.m.wikipedia.org -> en.wikipedia.org. */
+export function canonicalHost(hostname: string): string {
+  const labels = hostname.split(".");
+  const kept = labels.filter((l, i) => !(i < labels.length - 2 && (l === "www" || l === "m" || l === "mobile" || l === "amp")));
+  return kept.join(".");
+}
+
+/** True for a mobile or AMP host variant (used to prefer the desktop URL when merging). */
+export function isMobileVariant(hostname: string): boolean {
+  return canonicalHost(hostname) !== hostname.replace(/^www\./, "");
+}
+
 /** Returns null for anything that is not a well-formed http(s) URL. */
 export function normalizeUrl(raw: unknown): NormalizedUrl | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 4096) return null;
@@ -57,9 +69,14 @@ export function normalizeUrl(raw: unknown): NormalizedUrl | null {
   }
 
   const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
-  const path = parsed.pathname.replace(/\/+$/, "") || "/";
-  const query = parsed.searchParams.toString();
-  const key = `${hostname.replace(/^www\./, "")}${path}${query ? `?${query}` : ""}`;
+
+  // The dedupe key ignores mobile and AMP variants of the same page.
+  const keyParams = new URLSearchParams(parsed.searchParams);
+  keyParams.delete("amp");
+  keyParams.delete("outputType");
+  const path = parsed.pathname.replace(/\/amp\/?$/i, "").replace(/\/+$/, "") || "/";
+  const query = keyParams.toString();
+  const key = `${canonicalHost(hostname)}${path}${query ? `?${query}` : ""}`;
 
   return { url: parsed.toString(), hostname, key };
 }

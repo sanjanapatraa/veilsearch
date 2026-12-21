@@ -85,6 +85,7 @@ export async function runSearch(params: SearchParamsInput, prefs: Preferences): 
     engineWeights: prefs.engineWeights,
     userRules: prefs.domainRules,
     proxyImage: proxyImageUrl,
+    query: params.q,
   });
 
   return {
