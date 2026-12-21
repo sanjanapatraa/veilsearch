@@ -45,6 +45,8 @@ const serverEnvSchema = z.object({
   // AI summaries (optional: feature hidden when missing)
   ANTHROPIC_API_KEY: optionalString,
   ANTHROPIC_MODEL: z.string().trim().min(1).default("claude-opus-5-5"),
+  /** Optional API gateway / proxy in front of the Anthropic API. */
+  ANTHROPIC_BASE_URL: optionalString.pipe(z.url({ protocol: /^https?$/ }).optional()),
 
   // Vercel Cron
   CRON_SECRET: optionalString,
