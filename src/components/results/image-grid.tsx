@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useLenis } from "lenis/react";
 import { dur, ease, fadeUp, spring, staggerContainer, stagger } from "@/lib/motion";
 import type { SearchResult } from "@/types/search";
+import { FadeImage } from "@/components/fx/fade-image";
 
 /**
  * Image results: staggered grid, image scale inside overflow-hidden frames, and a
@@ -49,15 +50,7 @@ export function ImageGrid({ results }: { results: SearchResult[] }) {
               aria-label={`Open image: ${r.title}`}
             >
               <motion.div layoutId={`img-${r.id}`} className="absolute inset-0" transition={spring.layout}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- proxied third-party image */}
-                <img
-                  src={r.thumbnail ?? r.image}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.08]"
-                />
+                <FadeImage src={(r.thumbnail ?? r.image)!} className="h-full w-full" imgClassName="group-hover:scale-[1.08]" />
               </motion.div>
               <div className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-black/75 to-transparent p-3 opacity-0 transition-all duration-300 ease-[var(--ease-out-expo)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
                 <p className="line-clamp-1 text-[13px] font-medium text-white">{r.title}</p>

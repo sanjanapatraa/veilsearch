@@ -20,6 +20,9 @@ test("category tabs switch to image results", async ({ page }) => {
   const img = page.locator("main img").first();
   await expect(img).toBeVisible();
   await expect(img).toHaveAttribute("src", /\/image_proxy\?url=.+&h=[0-9a-f]{64}/);
+  // It actually loads (signed, proxied through the app) and fades in.
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await expect(img).toHaveCSS("opacity", "1");
 });
 
 test("instant answers, spelling corrections and pagination", async ({ page }) => {
@@ -51,4 +54,15 @@ test("empty query goes home and unknown pages 404", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
   const res = await page.goto("/definitely-not-here");
   expect(res?.status()).toBe(404);
+});
+
+test("news and video tabs use their own layouts", async ({ page }) => {
+  await page.goto("/search?q=coffee&category=news");
+  const news = page.getByRole("list", { name: "Search results" });
+  await expect(news.getByRole("listitem").first().locator("time")).toBeVisible();
+
+  await page.goto("/search?q=coffee&category=videos");
+  const videos = page.getByRole("list", { name: "Search results" });
+  await expect(videos.getByText(/^\d+:\d{2}$/).first()).toBeVisible();
+  await expect(videos.locator('a[href*="youtube.com"]').first()).toHaveAttribute("rel", /noreferrer/);
 });

@@ -6,11 +6,26 @@ import Link from "next/link";
 import { ImageGrid } from "@/components/results/image-grid";
 import { Infobox } from "@/components/results/infobox";
 import { ResultCard } from "@/components/results/result-card";
+import { NewsGrid } from "@/components/results/news-grid";
+import { VideoGrid } from "@/components/results/video-grid";
 import { ResultActions } from "@/components/results/result-actions";
 import { AiSummary } from "@/components/results/ai-summary";
 import { SaveSearchButton } from "@/components/results/save-search-button";
+import { useState } from "react";
 import { dur, ease, fadeUp, staggerContainer, stagger } from "@/lib/motion";
-import type { SearchResponse } from "@/types/search";
+import { CATEGORIES, type SearchResponse } from "@/types/search";
+
+/** Position of a view along the tabs and pages, so transitions can follow direction. */
+function ordinal(category: string, page: number): number {
+  return Math.max(0, CATEGORIES.indexOf(category as (typeof CATEGORIES)[number])) * 100 + page;
+}
+
+/** Slide toward the tab or page you moved to; a new query rises in from below. */
+const viewVariants = {
+  enter: (dir: number) => (dir ? { opacity: 0, x: dir * 48 } : { opacity: 0, y: 12 }),
+  center: { opacity: 1, x: 0, y: 0 },
+  exit: (dir: number) => (dir ? { opacity: 0, x: dir * -36, transition: { duration: dur.xs } } : { opacity: 0, y: -6, transition: { duration: dur.xs } }),
+};
 
 function hrefFor(q: string, category: string, page: number) {
   const p = new URLSearchParams({ q });
@@ -31,17 +46,28 @@ export interface ResultsViewProps {
 /** Client view of one results page. Keyed by query/category/page so changes cross-fade. */
 export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn, saved }: ResultsViewProps) {
   const viewKey = `${data.query}|${data.category}|${data.page}`;
+  // Direction of travel, derived when the view changes (React's "adjust state on prop change").
+  const [nav, setNav] = useState({ key: viewKey, query: data.query, pos: ordinal(data.category, data.page), dir: 0 });
+  if (nav.key !== viewKey) {
+    const pos = ordinal(data.category, data.page);
+    setNav({ key: viewKey, query: data.query, pos, dir: nav.query === data.query ? Math.sign(pos - nav.pos) : 0 });
+  }
   const isImages = data.category === "images";
+  // Images, news and videos use the full width; web results keep the infobox column.
+  const wide = data.category !== "general";
+  const actionsFor = (r: SearchResponse["results"][number]) => <ResultActions host={r.host} signedIn={signedIn} />;
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence mode="wait" initial={false} custom={nav.dir}>
       <motion.div
         key={viewKey}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6, transition: { duration: dur.xs } }}
+        custom={nav.dir}
+        variants={viewVariants}
+        initial="enter"
+        animate="center"
+        exit="exit"
         transition={{ duration: dur.md, ease: ease.out }}
-        className={isImages ? "" : "grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]"}
+        className={wide ? "" : "grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]"}
       >
         <div className="min-w-0">
           <StatusLine data={data} action={signedIn ? <SaveSearchButton query={data.query} category={data.category} initialSaved={saved} /> : undefined} />
@@ -74,6 +100,10 @@ export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn, saved
             <EmptyState query={data.query} blocked={data.blockedCount} />
           ) : isImages ? (
             <ImageGrid results={data.results} />
+          ) : data.category === "news" ? (
+            <NewsGrid results={data.results} newTab={newTab} actionsFor={actionsFor} />
+          ) : data.category === "videos" ? (
+            <VideoGrid results={data.results} newTab={newTab} actionsFor={actionsFor} />
           ) : (
             <motion.ol
               className="-mx-4 space-y-1 sm:-mx-5"
@@ -83,7 +113,7 @@ export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn, saved
               aria-label="Search results"
             >
               {data.results.map((r) => (
-                <ResultCard key={r.id} result={r} newTab={newTab} actions={<ResultActions host={r.host} signedIn={signedIn} />} />
+                <ResultCard key={r.id} result={r} newTab={newTab} actions={actionsFor(r)} />
               ))}
             </motion.ol>
           )}
@@ -111,7 +141,7 @@ export function ResultsView({ data, newTab, aiAvailable, aiAuto, signedIn, saved
           )}
         </div>
 
-        {!isImages && data.infobox && (
+        {!wide && data.infobox && (
           <div className="hidden lg:block">
             <div className="sticky top-32">
               <Infobox data={data.infobox} />

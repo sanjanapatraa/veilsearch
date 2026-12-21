@@ -134,6 +134,8 @@ body {
   font-family: var(--font-sans);
   font-feature-settings: "ss01", "cv11";
   text-rendering: optimizeLegibility;
+  /* Sideways view transitions must never create a horizontal scrollbar. */
+  overflow-x: clip;
 }
 
 ::selection {

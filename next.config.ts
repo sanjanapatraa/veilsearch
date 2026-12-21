@@ -41,8 +41,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // Self-contained server bundle for the Docker image (ignored by Vercel).
-  output: "standalone",
+  // Self-contained server bundle for the Docker image (the Dockerfile sets NEXT_OUTPUT).
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   turbopack: {
     rules: {
       "*.css": {

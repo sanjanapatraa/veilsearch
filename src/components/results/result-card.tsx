@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { ArrowUpRight, Clock, Pin, PlayCircle, TrendingDown, TrendingUp } from "lucide-react";
 import { SpotlightCard } from "@/components/fx/spotlight-card";
+import { FadeImage } from "@/components/fx/fade-image";
 import { SiteBadge } from "@/components/results/site-badge";
 import { relativeDate } from "@/components/results/format";
 import { fadeUp } from "@/lib/motion";
@@ -86,17 +87,11 @@ export function ResultCard({
           </div>
 
           {result.thumbnail && (
-            <div className="relative hidden h-[84px] w-[128px] shrink-0 overflow-hidden rounded-xl border border-border sm:block">
-              {/* eslint-disable-next-line @next/next/no-img-element -- proxied third-party image, dimensions unknown */}
-              <img
-                src={result.thumbnail}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.06]"
-              />
-            </div>
+            <FadeImage
+              src={result.thumbnail}
+              className="hidden h-[84px] w-[128px] shrink-0 rounded-xl border border-border sm:block"
+              imgClassName="group-hover:scale-[1.06]"
+            />
           )}
         </div>
       </SpotlightCard>

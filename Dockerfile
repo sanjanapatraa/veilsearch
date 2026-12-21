@@ -14,7 +14,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Build-time placeholder only; the real backend URL is read at runtime.
-RUN SEARXNG_URL=http://searxng:8080 npm run build
+RUN SEARXNG_URL=http://searxng:8080 NEXT_OUTPUT=standalone npm run build
 
 # One-off database migrations (docker compose --profile accounts run --rm migrate).
 FROM builder AS migrate

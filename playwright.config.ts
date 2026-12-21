@@ -45,6 +45,8 @@ export default defineConfig({
         SEARXNG_URL: `http://127.0.0.1:${MOCK_PORT}`,
         SEARXNG_SHARED_SECRET: SECRET,
         SEARXNG_SECRET: "e2e-image-secret",
+        // Thumbnails through the app (same origin), as in the all-in-one Docker setup.
+        IMAGE_PROXY_VIA_APP: "true",
         NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${PORT}`,
         RATE_LIMIT_SALT: "e2e",
         // Empty values win over .env.local, so local runs match CI: no accounts, AI or Redis.
