@@ -35,6 +35,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The runner image's Microsoft apt source can answer 403, which fails apt-get update.
+      # Chromium's system libraries come from Ubuntu's own archive, so drop that source first.
+      - name: Remove unreachable apt sources
+        run: grep -ls packages.microsoft.com /etc/apt/sources.list.d/* | xargs -r sudo rm -f
       - run: npx playwright install --with-deps chromium
       # Builds the app and runs it against the mock SearXNG backend (see playwright.config.ts).
       - run: npm run test:e2e
