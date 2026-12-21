@@ -14,5 +14,11 @@ export async function GET(req: NextRequest) {
   if (!limit.ok) return json({ suggestions: [] }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
 
   const suggestions = await searxngSuggest(q.data);
+  // Browser address bars expect the OpenSearch suggestions format: [query, [suggestions]].
+  if (req.nextUrl.searchParams.get("format") === "opensearch") {
+    return new Response(JSON.stringify([q.data, suggestions]), {
+      headers: { "Content-Type": "application/x-suggestions+json", "Cache-Control": "no-store" },
+    });
+  }
   return json({ suggestions });
 }

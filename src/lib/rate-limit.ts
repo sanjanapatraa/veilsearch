@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { io } from "next/cache";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { env } from "@/lib/env";
@@ -86,6 +87,8 @@ export function clientId(headers: Headers): string {
 }
 
 export async function rateLimit(bucket: Bucket, headers: Headers): Promise<RateLimitResult> {
+  // Time-dependent work: tell Next.js this runs per request, never in a prerender.
+  await io();
   const id = clientId(headers);
   const limiter = getUpstash(bucket);
   if (!limiter) return memoryLimit(bucket, id);
