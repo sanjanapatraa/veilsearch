@@ -188,3 +188,11 @@ export async function searxngEngines(): Promise<EngineInfo[]> {
     return engineCache?.engines ?? [];
   }
 }
+
+/**
+ * Fetches a thumbnail through SearXNG's own /image_proxy (which validates the HMAC,
+ * the content type and the size). Used by the app's /image_proxy route.
+ */
+export async function searxngImage(url: string, h: string): Promise<Response> {
+  return request(endpoint("image_proxy", { url, h }), 8000);
+}

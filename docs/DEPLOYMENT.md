@@ -1,11 +1,44 @@
 # Deploying VeilSearch
 
-VeilSearch has two parts:
+There are two ways to run VeilSearch:
 
-1. **Backend:** SearXNG behind Caddy on a small VPS (`infra/searxng/`).
-2. **App:** the Next.js site on Vercel, with Neon Postgres and Upstash Redis.
+- **A. All on one machine** (section 0): a spare PC, a Raspberry Pi, a home server, your laptop or one VPS. Docker only, no Vercel, no domain needed. This is the setup from the NetworkChuck video, with the VeilSearch app on top.
+- **B. Split hosting** (sections 1 and 2): SearXNG behind Caddy on a small VPS (`infra/searxng/`), and the app on Vercel with Neon Postgres and Upstash Redis. Do the backend first, because the app needs its URL and secrets.
 
-Do the backend first, because the app needs its URL and secrets.
+## 0. All on one machine (home server, Raspberry Pi, laptop or VPS)
+
+Needs Docker with Compose v2 (Docker Desktop on Windows/macOS, `docker.io` + the compose plugin or get.docker.com on Linux, 64-bit Raspberry Pi OS on a Pi 4/5) and git.
+
+```bash
+git clone https://github.com/sanjanapatraa/veilsearch.git
+cd veilsearch/infra/selfhost
+./start.sh                       # http://localhost:3000, this computer only
+```
+
+`start.sh` generates the secrets into `.env` (mode 600), builds the app image, starts the app and a private SearXNG, waits until it's healthy and prints the address. SearXNG has no published port; only the app is reachable. Options are remembered in `.env`:
+
+| Goal | Command |
+|---|---|
+| Use it from phones and laptops at home | `./start.sh --lan` (prints `http://<LAN-IP>:3000`) |
+| Different port | `./start.sh --port 8888` |
+| Public HTTPS on your domain (A record pointing at the machine, ports 80/443 open) | `./start.sh --domain search.example.com --email you@example.com` |
+| Strict safe search by default (for kids) | `./start.sh --safe-search strict` |
+| Accounts, saved searches and history (adds Postgres, runs migrations) | `./start.sh --accounts`, then add GitHub or Google OAuth keys to `.env` and run `./start.sh` again |
+| AI summaries | add `ANTHROPIC_API_KEY=...` to `.env`, then `./start.sh` |
+
+Day to day:
+
+```bash
+./start.sh logs      # follow logs
+./start.sh stop      # stop everything, keep data (same as docker compose down)
+./start.sh           # start again
+./start.sh update    # newest SearXNG image + rebuild the app (run git pull first for app updates)
+./start.sh destroy   # stop and delete all data volumes (asks first)
+```
+
+Note on updates: `docker compose down` then `up` does **not** download newer images by itself; `./start.sh update` (or `docker compose pull`) does.
+
+Privacy note for home installs: engines see your home IP, as the video points out. Use a VPS, or route SearXNG through Tor or a proxy (section 1.7).
 
 ## 1. Backend (SearXNG on a VPS)
 
@@ -93,9 +126,33 @@ cd infra/searxng && docker compose pull && docker compose up -d
 docker image prune -f
 ```
 
+Re-running `sudo ./setup.sh` also updates: it pulls the newest images and restarts.
+
+### Tearing it down
+
+```bash
+cd ~/veilsearch/infra/searxng
+docker compose down        # stop and remove the containers, keep certificates and caches
+docker compose down -v     # also delete the volumes (certificates, caches)
+```
+
 ### 1.6 Engines
 
 VeilSearch enables Google, Bing, Brave, Qwant and Yahoo on top of SearXNG's defaults (DuckDuckGo, Wikipedia, Wikidata and many vertical engines). Upstream ships those five disabled because they sometimes rate-limit datacenter IPs; when one fails, SearXNG suspends it for a while and the others keep answering. Check `/stats` (with the shared-secret header) after a day of use, and set `disabled: true` in `core-config/settings.yml` for any engine that keeps failing, then run `docker compose restart core`.
+
+### 1.7 Extra privacy: Tor or proxies
+
+SearXNG can send every engine request through Tor or your own SOCKS5/HTTP proxies, so engines see neither you nor the server. The block is ready in `core-config/settings.yml` under `outgoing:` (commented out): point `proxies` at a Tor SOCKS proxy the container can reach, set `using_tor_proxy: true`, and restart. Answers get slower and some engines block Tor exit nodes, so watch `/stats` afterwards.
+
+### 1.8 Engine stats
+
+SearXNG's `/stats` page (enabled with `enable_metrics: true`) shows response times and errors per engine. It sits behind the shared-secret gate, so open it with the header:
+
+```bash
+curl -s -H "X-VeilSearch-Key: $SEARXNG_SHARED_SECRET" "https://$SEARXNG_HOSTNAME/stats" > stats.html && xdg-open stats.html
+```
+
+The app's `/api/health` reports whether the backend is reachable.
 
 ## 2. App (Vercel + Neon + Upstash)
 

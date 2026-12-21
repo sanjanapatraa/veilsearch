@@ -50,3 +50,14 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      # The all-in-one image (infra/selfhost) must keep building.
+      - run: docker build --target runner -t veilsearch-app:ci .
+      - name: Validate the all-in-one compose file
+        working-directory: infra/selfhost
+        run: touch .env && SEARXNG_SECRET=ci docker compose config -q

@@ -44,6 +44,19 @@ ui:
 outgoing:
   request_timeout: 3.0
   max_request_timeout: 6.0
+  # Extra privacy (as mentioned in the video): send every engine request through Tor
+  # or your own proxies, so engines see neither you nor this server's IP.
+  # 1. Run a Tor SOCKS proxy the SearXNG container can reach (a Tor container on the
+  #    same Docker network, or Tor on the host listening on the Docker bridge address).
+  # 2. Uncomment, point the address at it, and restart: docker compose restart core
+  #    (the service is called searxng in infra/selfhost).
+  # Expect slower answers, and some engines (Google especially) block Tor exits.
+  # Any other SOCKS5/HTTP proxy works the same way; list several to rotate between them.
+  # proxies:
+  #   all://:
+  #     - socks5h://tor:9050
+  # using_tor_proxy: true
+  # extra_proxy_timeout: 10
 
 plugins:
   # Strips tracking parameters (utm_*, fbclid, ...) from result URLs.

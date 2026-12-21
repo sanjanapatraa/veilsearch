@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { proxyImageUrl } from "@/lib/image-proxy";
+import { proxyImageUrl, verifyImageSignature } from "@/lib/image-proxy";
 import { resetEnvForTests } from "@/lib/env";
 
 describe("proxyImageUrl", () => {
@@ -13,6 +13,7 @@ describe("proxyImageUrl", () => {
   afterEach(() => {
     delete process.env.SEARXNG_PUBLIC_URL;
     delete process.env.SEARXNG_SECRET;
+    delete process.env.IMAGE_PROXY_VIA_APP;
     resetEnvForTests();
   });
 
@@ -40,5 +41,20 @@ describe("proxyImageUrl", () => {
     delete process.env.SEARXNG_SECRET;
     resetEnvForTests();
     expect(proxyImageUrl("https://images.example.com/a.png")).toBeUndefined();
+  });
+
+  it("uses a same-origin path when proxying through the app", () => {
+    process.env.IMAGE_PROXY_VIA_APP = "true";
+    resetEnvForTests();
+    expect(proxyImageUrl("https://images.example.com/a.png")).toMatch(/^\/image_proxy\?url=https%3A%2F%2Fimages\.example\.com%2Fa\.png&h=[0-9a-f]{64}$/);
+  });
+
+  it("verifies only signatures it produced", () => {
+    const url = "https://images.example.com/a.png";
+    const h = createHmac("sha256", "s3cret").update(url).digest("hex");
+    expect(verifyImageSignature(url, h)).toBe(true);
+    expect(verifyImageSignature(url + "?x", h)).toBe(false);
+    expect(verifyImageSignature(url, "0".repeat(64))).toBe(false);
+    expect(verifyImageSignature(url, "not-hex")).toBe(false);
   });
 });

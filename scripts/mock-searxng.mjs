@@ -9,6 +9,42 @@
  *   MOCK_SHARED_SECRET=abc node scripts/mock-searxng.mjs   # require X-VeilSearch-Key
  */
 import http from "node:http";
+import zlib from "node:zlib";
+
+/** A small violet-to-cyan gradient PNG (real SearXNG proxies only raster images). */
+function gradientPng(w = 160, h = 120) {
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * (w * 3 + 1)] = 0;
+    for (let x = 0; x < w; x++) {
+      const t = (x / w + y / h) / 2;
+      const o = y * (w * 3 + 1) + 1 + x * 3;
+      raw[o] = Math.round(0x7c + (0x06 - 0x7c) * t);
+      raw[o + 1] = Math.round(0x3a + (0xb6 - 0x3a) * t);
+      raw[o + 2] = Math.round(0xed + (0xd4 - 0xed) * t);
+    }
+  }
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", zlib.deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+const PNG = gradientPng();
 
 const PORT = Number(process.env.PORT ?? 8080);
 const SECRET = process.env.MOCK_SHARED_SECRET ?? "";
@@ -171,14 +207,13 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
   const send = (status, body, type = "application/json") => {
     res.writeHead(status, { "content-type": type });
-    res.end(typeof body === "string" ? body : JSON.stringify(body));
+    res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
 
   if (url.pathname === "/healthz") return send(200, "OK", "text/plain");
 
   if (url.pathname === "/image_proxy") {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
-    return send(200, svg, "image/svg+xml");
+    return send(200, PNG, "image/png");
   }
 
   if (SECRET && req.headers["x-veilsearch-key"] !== SECRET) return send(404, "", "text/plain");

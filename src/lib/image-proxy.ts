@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { env } from "@/lib/env";
 
@@ -19,7 +19,7 @@ function isPublicHostname(hostname: string): boolean {
  * Returns undefined (no image) when the proxy is not configured.
  */
 export function proxyImageUrl(url: string): string | undefined {
-  const { SEARXNG_SECRET, SEARXNG_PUBLIC_URL, SEARXNG_URL } = env();
+  const { SEARXNG_SECRET, SEARXNG_PUBLIC_URL, SEARXNG_URL, IMAGE_PROXY_VIA_APP } = env();
   if (!SEARXNG_SECRET) return undefined;
   let parsed: URL;
   try {
@@ -30,7 +30,19 @@ export function proxyImageUrl(url: string): string | undefined {
   if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !isPublicHostname(parsed.hostname)) {
     return undefined;
   }
-  const h = createHmac("sha256", SEARXNG_SECRET).update(url).digest("hex");
-  const base = (SEARXNG_PUBLIC_URL ?? SEARXNG_URL).replace(/\/+$/, "");
+  const h = signImageUrl(url, SEARXNG_SECRET);
+  // Via the app: same-origin relative URL, served by src/app/image_proxy/route.ts.
+  const base = IMAGE_PROXY_VIA_APP ? "" : (SEARXNG_PUBLIC_URL ?? SEARXNG_URL).replace(/\/+$/, "");
   return `${base}/image_proxy?url=${encodeURIComponent(url)}&h=${h}`;
+}
+
+function signImageUrl(url: string, secret: string): string {
+  return createHmac("sha256", secret).update(url).digest("hex");
+}
+
+/** True when `h` is the signature this server would produce for `url` (constant-time). */
+export function verifyImageSignature(url: string, h: string): boolean {
+  const { SEARXNG_SECRET } = env();
+  if (!SEARXNG_SECRET || !/^[0-9a-f]{64}$/.test(h)) return false;
+  return timingSafeEqual(Buffer.from(signImageUrl(url, SEARXNG_SECRET), "hex"), Buffer.from(h, "hex"));
 }

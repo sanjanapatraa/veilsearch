@@ -21,19 +21,35 @@ Its own stated limitations: the stock SearXNG UI is dated, it does not show how 
 
 ### 1.1a Every video step, reproduced
 
-| Video step | Where VeilSearch does it |
+Checked against the video's full transcript, chapter by chapter.
+
+| Video (chapter, time) | Where VeilSearch does it |
 |---|---|
-| Rent a ~$5 Linode, SSH in | `docs/DEPLOYMENT.md` §1.1 (any 1 GB VPS), plus firewall, key-only SSH and auto security updates |
-| Install Docker + docker-compose | `infra/searxng/setup.sh` installs Docker and the Compose plugin |
-| Clone searxng-docker, edit `.env` (domain, Let's Encrypt email) | `infra/searxng/` compose + `.env.example`; `setup.sh --domain --email` writes `.env` |
-| Generate the secret key | `setup.sh` generates `SEARXNG_SECRET` and a second shared secret with `openssl rand -hex 32` |
-| `docker-compose up -d` (Caddy + SearXNG + Redis) | `setup.sh` runs `docker compose up -d` (Caddy + SearXNG). Redis/Valkey is only used by SearXNG's public-instance limiter, which isn't needed because the instance is private and the app rate-limits |
-| HTTPS via Caddy + Let's Encrypt | `infra/searxng/Caddyfile` (automatic HTTPS, HTTP/3) |
-| `settings.yml`: GET instead of POST | `core-config/settings.yml` `server.method: "GET"`; the app also uses `GET /search?q=` |
-| `settings.yml`: instance name, metrics, safe search, DuckDuckGo autocomplete | `instance_name`, `enable_metrics`, `safe_search` (per-user in the app: off, moderate, strict), `autocomplete: duckduckgo` |
-| Enable or disable engines | `settings.yml` engines block with weights; per-user engine toggles and weights in Settings |
-| `/stats` for engine health | `/stats` behind the shared-secret gate, plus the app's `/api/health` |
-| Use it in the browser | The VeilSearch web app, OpenSearch "Add search engine", and the default-engine guide at `/privacy#default-search` |
+| Intro (0:00): Google and Microsoft profile you; incognito and DuckDuckGo aren't enough | No query logs, no analytics, no cookies sent to engines, opt-in history (section 3.4) |
+| What is SearXNG (1:40): a metasearch engine querying Google, Bing, DuckDuckGo and more at once | SearXNG backend with Google, Bing, Brave, DuckDuckGo, Qwant, Yahoo and Wikipedia enabled and weighted |
+| What you need (2:17): any machine with Docker, optional domain | `infra/selfhost/start.sh` runs on any Docker host (Linux, macOS, Windows, Raspberry Pi); a domain is optional |
+| Why it's private (3:17): a random profile per search, no ads, results don't get your profile, engines see the server's IP | SearXNG does the first three; VeilSearch adds `no-referrer` links, proxied thumbnails, tracking-parameter removal and HMAC-hashed rate-limit ids |
+| Public vs private instance (5:54): an instance owner could read logs | Caddy and SearXNG run without access logs; SearXNG is never public (shared-secret gate or no published port) |
+| Build the server (7:00): Linode, Ubuntu, `apt update && apt upgrade` | `infra/searxng/setup.sh` (updates, firewall, automatic security updates); `docs/DEPLOYMENT.md` §1.1 |
+| Install Docker and docker-compose (8:12) | `setup.sh` installs Docker and the Compose plugin |
+| Domain A record (8:52) | `setup.sh` checks the A record points at the server before requesting certificates |
+| Clone, edit `.env` with domain and Let's Encrypt email (9:25) | `setup.sh --domain --email` writes `.env`; no hand editing |
+| Generate the secret key (10:52) | `setup.sh` / `start.sh` generate every secret with `openssl rand -hex 32` |
+| `docker-compose up -d`, three containers: Caddy, SearXNG, Redis (11:05) | Caddy + SearXNG. Redis only backs SearXNG's public-instance limiter, which a private instance doesn't need |
+| Test search, see the sources (12:08) | Results show the engines that found each result and which engines failed |
+| Run it on your own computer at localhost (12:42) | `./start.sh` (localhost) or `./start.sh --lan` (whole home network) |
+| Tear down with `docker-compose down` (13:23) | `./start.sh stop` / `destroy`; `docker compose down [-v]` documented |
+| "Bringing it back up updates the containers" (13:42) | Corrected: `down`/`up` reuses cached images. `./start.sh update` and `setup.sh` pull the newest |
+| `settings.yml`: POST breaks back/refresh, switch to GET (14:47) | `server.method: "GET"`; the app also uses `GET /search?q=` |
+| Instance name, metrics (15:40) | `instance_name`, `enable_metrics: true` |
+| Strict safe search for kids (15:54) | Per-user safe search plus an instance default: `./start.sh --safe-search strict` or `DEFAULT_SAFE_SEARCH=strict` |
+| DuckDuckGo autocomplete (16:03) | `autocomplete: duckduckgo`, with keyboard-navigable suggestions in the app and the browser |
+| 70+ engines to enable or disable (16:40) | `settings.yml` engines block; every user can turn engines off or reweight them in Settings |
+| Tor and proxies (16:59) | Ready-to-uncomment `outgoing.proxies` / `using_tor_proxy` block; `DEPLOYMENT.md` §1.7 |
+| Engine stats at `/stats` (17:14) | `/stats` behind the gate (§1.8) and the app's `/api/health` |
+| "It's got an API" (17:22) | VeilSearch's own JSON API, `GET /api/search?q=` (ranked, deduplicated, rate-limited) |
+| Share it with friends and family (17:47) | `--lan` for home, `--domain` for public HTTPS, optional accounts so each person keeps their own settings |
+| Make it your browser's default (not shown in the video) | OpenSearch descriptor (works at any address) and the guide at `/privacy#default-search` |
 
 ### 1.2 How VeilSearch improves on it
 

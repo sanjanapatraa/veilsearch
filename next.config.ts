@@ -23,7 +23,8 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "upgrade-insecure-requests",
+  // No upgrade-insecure-requests: every resource is same-origin or https already, and
+  // the directive would break a LAN install served over plain http.
 ].join("; ");
 
 const securityHeaders = [
@@ -40,6 +41,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Self-contained server bundle for the Docker image (ignored by Vercel).
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {

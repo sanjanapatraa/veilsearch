@@ -36,7 +36,32 @@ The full plan (privacy model, file tree, database schema, API, security review a
 
 **Stack:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Motion, Lenis, Lucide, Drizzle ORM + PostgreSQL, Auth.js v5, Upstash, Anthropic SDK, Zod, Vitest, Playwright.
 
-## Getting started (local)
+## Run it anywhere in one command
+
+Like the video, VeilSearch runs on anything with Docker: a spare PC, a Raspberry Pi, a home server, your laptop or a $5 VPS. No Vercel and no domain needed.
+
+```bash
+git clone https://github.com/sanjanapatraa/veilsearch.git
+cd veilsearch/infra/selfhost
+./start.sh              # http://localhost:3000
+./start.sh --lan        # share it with everyone on your home network
+./start.sh --domain search.example.com --email you@example.com   # public HTTPS
+./start.sh --safe-search strict   # family-friendly default
+```
+
+It generates the secrets, builds the app, starts a private SearXNG next to it and prints the address. `./start.sh stop`, `update`, `logs` and `destroy` cover the rest. Details are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#0-all-on-one-machine-home-server-raspberry-pi-laptop-or-vps).
+
+How each step of the video maps to VeilSearch: [docs/ARCHITECTURE.md §1.1a](docs/ARCHITECTURE.md#11a-every-video-step-reproduced).
+
+## JSON API
+
+```bash
+curl "http://localhost:3000/api/search?q=coffee&category=general&page=1"
+```
+
+It returns ranked, deduplicated, spam-filtered results with your settings applied. `category` is `general`, `images`, `news` or `videos`, and `time` is `day`, `week`, `month` or `year`. Suggestions are at `/api/suggest?q=`. Both are rate-limited per client.
+
+## Developing locally
 
 Requirements: Node.js 22, and Docker if you want a real SearXNG backend.
 
@@ -83,11 +108,11 @@ First time running e2e on a new machine: `npx playwright install chromium`.
 
 CI runs all of these on every push (`.github/workflows/ci.yml`).
 
-## Deploying
+## Deploying on Vercel + a VPS
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). In short:
+The alternative to the all-in-one setup above. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). In short:
 
-1. Rent a small VPS (Linode, Hetzner or similar), point a domain at it, and run `infra/searxng` with Docker Compose. Caddy adds HTTPS automatically.
+1. Rent a small VPS (Linode, Hetzner or similar), point a domain at it, and run `sudo infra/searxng/setup.sh --domain ... --email ...`. It installs Docker, generates the secrets and starts SearXNG behind Caddy with automatic HTTPS.
 2. Create a Neon Postgres database, an Upstash Redis database and GitHub/Google OAuth apps.
 3. Import the repository into Vercel, set the environment variables from `.env.example`, and run `npm run db:migrate` once against Neon.
 

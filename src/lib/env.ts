@@ -26,6 +26,18 @@ const serverEnvSchema = z.object({
   /** Public base URL for the image proxy if it differs from SEARXNG_URL. */
   SEARXNG_PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https?$/ }).optional()),
   SEARXNG_TIMEOUT_MS: z.coerce.number().int().min(1000).max(20000).default(6000),
+  /**
+   * Serve result thumbnails through this app's /image_proxy route instead of linking
+   * to SearXNG directly. Use it when SearXNG isn't reachable from browsers
+   * (the all-in-one Docker setup for a home server, Raspberry Pi or laptop).
+   */
+  IMAGE_PROXY_VIA_APP: z
+    .enum(["true", "false", "1", "0", ""])
+    .optional()
+    .transform((v) => v === "true" || v === "1"),
+
+  /** Instance default for visitors who haven't chosen (e.g. "strict" on a family server). */
+  DEFAULT_SAFE_SEARCH: z.enum(["off", "moderate", "strict", ""]).optional().transform((v) => (v ? v : undefined)),
 
   // Postgres (optional: only accounts need it)
   DATABASE_URL: optionalString,
