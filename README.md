@@ -6,7 +6,7 @@ VeilSearch is inspired by NetworkChuck's "ditch Google!! (build your own PRIVATE
 
 ## Status
 
-Planning. The architecture plan, file tree and database schema are being drafted for approval before any application code is written.
+In development. The architecture plan, file tree and database schema are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned stack
 
