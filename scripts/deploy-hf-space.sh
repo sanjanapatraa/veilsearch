@@ -77,19 +77,27 @@ cd "$WORK"
 git init -q -b main
 git -c user.name="VeilSearch deploy" -c user.email="deploy@veilsearch.invalid" add -A
 git -c user.name="VeilSearch deploy" -c user.email="deploy@veilsearch.invalid" commit -q -m "Deploy $(cd "$ROOT" && git rev-parse --short HEAD)"
-git -c http.extraHeader="Authorization: Bearer $HF_TOKEN" push -q --force "https://huggingface.co/spaces/$SPACE" main
+# HTTP basic auth with the token as the password (Hugging Face's documented git login).
+basic="$(printf '%s:%s' "$OWNER" "$HF_TOKEN" | base64 | tr -d '\n')"
+git -c http.extraHeader="Authorization: Basic $basic" push -q --force "https://huggingface.co/spaces/$SPACE" main
 
 # 4. Wait for the build and the health check.
 say "Building on Hugging Face (usually 4 to 8 minutes)"
+runtime() { curl -fsS "${auth[@]}" "$API/spaces/$SPACE/runtime" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log($1)})"; }
+sleep 20 # let the new commit register before reading the stage
 for _ in $(seq 1 90); do
-  stage="$(curl -fsS "${auth[@]}" "$API/spaces/$SPACE/runtime" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).stage||""))' || true)"
+  stage="$(runtime 'r.stage||""' || true)"
   case "$stage" in
     RUNNING) break ;;
-    BUILD_ERROR|RUNTIME_ERROR|CONFIG_ERROR) echo "Space failed: $stage. Logs: https://huggingface.co/spaces/$SPACE?logs=build" >&2; exit 1 ;;
+    BUILD_ERROR|RUNTIME_ERROR|CONFIG_ERROR|NO_APP_FILE)
+      echo "Space failed: $stage $(runtime 'r.errorMessage||""' || true)" >&2
+      echo "Logs: https://huggingface.co/spaces/$SPACE?logs=build" >&2
+      exit 1 ;;
   esac
   sleep 10
 done
-URL="https://$(echo "$OWNER-$NAME" | tr '[:upper:]_.' '[:lower:]--').hf.space"
+domain="$(runtime '(r.domains||[])[0]?.domain||""' || true)"
+URL="https://${domain:-$(echo "$OWNER-$NAME" | tr '[:upper:]_.' '[:lower:]--').hf.space}"
 echo "Stage: ${stage:-unknown}"
 echo "Health: $(curl -fsS --max-time 20 "$URL/api/health" || echo 'not reachable yet')"
 echo
