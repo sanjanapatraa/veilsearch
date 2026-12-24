@@ -57,3 +57,7 @@ searxng-data/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Playwright
+test-results/
+playwright-report/

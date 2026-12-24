@@ -1,0 +1,23 @@
+# Local development: SearXNG only, bound to 127.0.0.1:8080, no TLS, no gate.
+#
+#   docker compose -f docker-compose.local.yml up -d
+#   curl "http://localhost:8080/search?q=test&format=json"
+
+name: veilsearch-backend-local
+
+services:
+  core:
+    container_name: veilsearch-searxng-local
+    image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - SEARXNG_SECRET=${SEARXNG_SECRET:-local-dev-secret-change-me}
+      - SEARXNG_BASE_URL=http://localhost:8080/
+      - SEARXNG_PORT=8080
+      - SEARXNG_CONTACT_URL=${SEARXNG_CONTACT_URL:-https://github.com/sanjanapatraa/veilsearch}
+      # Listen on IPv4 only; the image defaults to IPv6 (::), which some hosts lack.
+      - GRANIAN_HOST=0.0.0.0
+    volumes:
+      - ./core-config/:/etc/searxng/:Z

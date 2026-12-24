@@ -1,0 +1,101 @@
+# VeilSearch SearXNG settings.
+# Starts from SearXNG's defaults and overrides only what VeilSearch needs.
+# Reference: https://docs.searxng.org/admin/settings/index.html
+
+use_default_settings: true
+
+general:
+  instance_name: "VeilSearch backend"
+  # Engine stats at /stats (reachable only through the shared-secret gate).
+  enable_metrics: true
+
+search:
+  # 0 = off, 1 = moderate, 2 = strict. VeilSearch sends the user's choice per request.
+  safe_search: 1
+  autocomplete: "duckduckgo"
+  autocomplete_min: 2
+  default_lang: "auto"
+  # JSON is what the VeilSearch app consumes; HTML kept for debugging through the gate.
+  formats:
+    - html
+    - json
+
+server:
+  # Overwritten by the SEARXNG_SECRET environment variable.
+  secret_key: "overwritten-by-SEARXNG_SECRET"
+  # The built-in limiter caps non-HTML formats at a few requests per hour per IP,
+  # which would block the VeilSearch app. The instance is private behind Caddy and
+  # VeilSearch applies its own per-client rate limits, so it stays off.
+  limiter: false
+  public_instance: false
+  # Lets VeilSearch route result thumbnails through this server (HMAC-signed URLs).
+  image_proxy: true
+  # GET keeps back/refresh working (the fix from the NetworkChuck video).
+  method: "GET"
+  default_http_headers:
+    X-Content-Type-Options: nosniff
+    X-Download-Options: noopen
+    X-Robots-Tag: noindex, nofollow
+    Referrer-Policy: no-referrer
+
+ui:
+  query_in_title: false
+
+outgoing:
+  request_timeout: 3.0
+  max_request_timeout: 6.0
+  # Extra privacy (as mentioned in the video): send every engine request through Tor
+  # or your own proxies, so engines see neither you nor this server's IP.
+  # 1. Run a Tor SOCKS proxy the SearXNG container can reach (a Tor container on the
+  #    same Docker network, or Tor on the host listening on the Docker bridge address).
+  # 2. Uncomment, point the address at it, and restart: docker compose restart core
+  #    (the service is called searxng in infra/selfhost).
+  # Expect slower answers, and some engines (Google especially) block Tor exits.
+  # Any other SOCKS5/HTTP proxy works the same way; list several to rotate between them.
+  # proxies:
+  #   all://:
+  #     - socks5h://tor:9050
+  # using_tor_proxy: true
+  # extra_proxy_timeout: 10
+
+plugins:
+  # Strips tracking parameters (utm_*, fbclid, ...) from result URLs.
+  searx.plugins.tracker_url_remover.SXNGPlugin:
+    active: true
+  searx.plugins.calculator.SXNGPlugin:
+    active: true
+  searx.plugins.unit_converter.SXNGPlugin:
+    active: true
+  # Disabled: would reveal the backend server's IP to a user asking "what is my ip".
+  searx.plugins.self_info.SXNGPlugin:
+    active: false
+
+# Engine weights multiply each engine's contribution to a result's score.
+# VeilSearch applies per-user weights on top of these.
+#
+# SearXNG ships Google, Bing, Brave, Qwant and Yahoo web search *disabled* by default
+# because they sometimes rate-limit datacenter IPs. VeilSearch turns them on: when an
+# engine starts failing, SearXNG suspends it automatically (search.suspended_times) and
+# the others keep answering. Watch /stats and set `disabled: true` on any that misbehave.
+# Startpage and Mojeek are marked `inactive` upstream (they now require a proof-of-work
+# captcha), so they cannot be enabled here.
+engines:
+  - name: google
+    disabled: false
+    weight: 1.4
+  - name: bing
+    disabled: false
+    weight: 1.1
+  - name: brave
+    disabled: false
+    weight: 1.2
+  - name: qwant
+    disabled: false
+    weight: 0.9
+  - name: yahoo
+    disabled: false
+    weight: 0.8
+  - name: duckduckgo
+    weight: 1.2
+  - name: wikipedia
+    weight: 1.5
