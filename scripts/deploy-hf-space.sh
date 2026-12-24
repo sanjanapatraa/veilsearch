@@ -59,10 +59,17 @@ echo "$(find "$WORK" -type f | wc -l) files"
 if [[ $DRY -eq 1 ]]; then
   echo "Dry run: Space contents are in $WORK (deleted on exit)"; ls "$WORK"; exit 0
 fi
-[[ -n "${HF_TOKEN:-}" ]] || { echo "Set HF_TOKEN (a Hugging Face token with write access)." >&2; exit 2; }
+# Pasted secrets often carry a trailing newline or spaces, which break HTTP headers.
+HF_TOKEN="$(printf '%s' "${HF_TOKEN:-}" | tr -d '[:space:]')"
+[[ -n "$HF_TOKEN" ]] || { echo "Set HF_TOKEN (a Hugging Face token with write access)." >&2; exit 2; }
 
 auth=(-H "Authorization: Bearer $HF_TOKEN")
-OWNER="$(curl -fsS "${auth[@]}" "$API/whoami-v2" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).name))')"
+who="$(curl -sS -w '\n%{http_code}' "${auth[@]}" "$API/whoami-v2")"
+code="${who##*$'\n'}"
+[[ "$code" == 200 ]] || { echo "Hugging Face rejected the token (HTTP $code). Create a token with write access and save it again." >&2; exit 1; }
+OWNER="$(printf '%s' "${who%$'\n'*}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).name))')"
+[[ -n "$OWNER" ]] || { echo "Could not read the Hugging Face username." >&2; exit 1; }
+echo "Deploying as $OWNER"
 SPACE="$OWNER/$NAME"
 
 # 2. Create the Space if needed (409 = it already exists).
